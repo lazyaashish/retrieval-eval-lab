@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {documents,queries} from './corpus.mjs';
-import {evaluate,rank,modes} from './evaluate.mjs';
+import {evaluate,rank,modes,inspectQuery,scoreDocuments} from './evaluate.mjs';
 const docs=['b','a'].map(id=>({id,title:'sign',body:'back in'}));
 
 test('empty, no-match and stable tied retrieval',()=>{
@@ -52,6 +52,15 @@ test('HTML entry point displays both rankers, query misses and unsupported contr
   assert.match(ids.get('status').textContent,/Showing [1-9]/);
   ids.get('filter').value='unsupported'; ids.get('filter').handler();
   assert.equal(ids.get('results').children.length,4);
+  const select=ids.get('case-query');
+  assert.equal(select.children.length,24);
+  select.value='Q14'; select.handler();
+  const report=()=>ids.get('case-rows').children.map(row=>row.children.map(cell=>cell.textContent));
+  assert.ok(report().some(cells=>cells.includes('No results')));
+  assert.ok(report().some(cells=>cells.includes('refund')&&cells.includes('0 (no match)')));
+  select.value='Q22'; select.handler();
+  assert.match(ids.get('case-status').textContent,/Unsupported control/);
+  assert.ok(report().some(cells=>cells.includes('Rank 1')&&cells.includes('Not relevant')));
 });
 
 test('category slices use per-slice denominators and keep unsupported controls separate',()=>{
@@ -70,4 +79,25 @@ test('category slices use per-slice denominators and keep unsupported controls s
   ]);
   assert.equal(result.recall,.5);
   assert.deepEqual(evaluate(docs,[],'overlap').slices,[]);
+});
+
+test('evidence is the same as ranking and makes zero matches and missed qrels explicit',()=>{
+  for(const mode of modes){
+    for(const [index,query] of queries.entries()){
+      const evidence=inspectQuery(documents,query,mode);
+      const summary=evaluate(documents,queries,mode).rows[index];
+      assert.deepEqual(evidence.returned.map(r=>r.id),summary.top);
+      assert.deepEqual(new Set(evidence.missed.map(r=>r.id)),new Set(summary.missed));
+      for(const entry of evidence.returned){
+        assert.ok(entry.shared.length);
+        assert.ok(entry.score>0);
+        assert.equal(entry.relevant,query.relevant.includes(entry.id));
+      }
+    }
+  }
+  assert.deepEqual(scoreDocuments(docs,'BACK in back','overlap')[0],{id:'a',score:2,shared:['back','in']});
+  assert.deepEqual(inspectQuery(docs,{text:'unmatched',relevant:['a']},'bm25'),
+    {returned:[],missed:[{id:'a',score:0,shared:[]}]});
+  assert.equal(inspectQuery(docs,{text:'sign',relevant:['b']},'bm25',1).missed[0].score,
+    scoreDocuments(docs,'sign','bm25')[1].score);
 });

@@ -1,23 +1,37 @@
 const tokenize = value => value.toLowerCase().match(/[a-z0-9]+/g) ?? [];
 export const modes = ['overlap','bm25'];
-export function rank(documents, query, mode) {
+export function scoreDocuments(documents, query, mode) {
   if (!modes.includes(mode)) throw new Error('Unknown retrieval mode');
   const terms = [...new Set(tokenize(query))];
   const collection = documents.map(doc => ({id:doc.id, tokens:tokenize(doc.title+' '+doc.body)}));
-  if (!terms.length || !collection.length) return [];
+  if (!collection.length) return [];
   const avg = collection.reduce((n,d)=>n+d.tokens.length,0)/collection.length || 1;
   const df = terms.map(t=>collection.filter(d=>d.tokens.includes(t)).length);
   return collection.map(d=>{
+    const shared=[];
     const score=terms.reduce((total,t,i)=>{
       const tf=d.tokens.filter(token=>token===t).length;
       if (!tf) return total;
+      shared.push(t);
       if (mode==='overlap') return total+1;
       const k1=1.2,b=0.75;
       const idf=Math.log(1+(collection.length-df[i]+.5)/(df[i]+.5));
       return total+idf*tf*(k1+1)/(tf+k1*(1-b+b*d.tokens.length/avg));
     },0);
-    return {id:d.id,score};
-  }).filter(d=>d.score>0).sort((a,b)=>b.score-a.score||(a.id<b.id?-1:a.id>b.id?1:0)).map(d=>d.id);
+    return {id:d.id,score,shared};
+  }).sort((a,b)=>b.score-a.score||(a.id<b.id?-1:a.id>b.id?1:0));
+}
+export function rank(documents, query, mode) {
+  return scoreDocuments(documents,query,mode).filter(d=>d.score>0).map(d=>d.id);
+}
+
+export function inspectQuery(documents, query, mode, k=5) {
+  const relevant=new Set(query.relevant);
+  const scored=scoreDocuments(documents,query.text,mode);
+  const returned=scored.filter(d=>d.score>0).slice(0,k);
+  const returnedIds=new Set(returned.map(d=>d.id));
+  return {returned:returned.map(d=>({...d,relevant:relevant.has(d.id)})),
+    missed:scored.filter(d=>relevant.has(d.id)&&!returnedIds.has(d.id))};
 }
 export function evaluate(documents, queries, mode, k=5) {
   if (!Number.isInteger(k)||k<=0) throw new Error('Cutoff must be a positive integer');

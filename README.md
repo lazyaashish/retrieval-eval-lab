@@ -47,3 +47,13 @@ These slices contain as few as two supported queries, so a single result can
 move the average substantially. The fixture is for illustration, not tuning
 or holdout testing. Do not select ranker parameters based on slice scores and
 then report those scores as independent evidence.
+
+## Debug a single fixture
+
+**Inspect one query** displays each ranker's returned top five alongside
+synthetic fixture judgments, exact shared tokens, and the full numeric
+score. Missed relevant documents are listed with the same scoring evidence:
+a positive score means a document fell below the cutoff; a zero means no
+shared token. No-result queries and unsupported controls are shown explicitly.
+Overlap and BM25 scores are on different scales, not probabilities. This view
+does not change ranking, metrics, or ranker settings.

@@ -13,5 +13,11 @@
 <label for="filter">Show</label> <select id="filter"><option value="all">All queries</option><option value="misses">Misses in either ranker</option><option value="unsupported">Unsupported queries</option></select>
 <p id="status" role="status"></p>
 <div class="scroll" tabindex="0" role="region" aria-label="Per-query results"><table><thead><tr><th scope="col">Synthetic query</th><th scope="col">Relevant documents</th><th scope="col">Term overlap: results / misses</th><th scope="col">BM25: results / misses</th></tr></thead><tbody id="results"></tbody></table></div></section>
+<section aria-labelledby="case-heading"><h2 id="case-heading">Inspect one query</h2>
+<label for="case-query">Synthetic query</label> <select id="case-query"></select>
+<p id="case-status" role="status"></p>
+<p>Scores are specific to each ranker, not probabilities and not directly comparable across rankers. Shared tokens match exactly after lowercasing and tokenization.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Query scoring evidence"><table><thead><tr><th scope="col">Ranker</th><th scope="col">Result</th><th scope="col">Document ID</th><th scope="col">Fixture judgment</th><th scope="col">Shared tokens</th><th scope="col">Score</th></tr></thead><tbody id="case-rows"></tbody></table></div>
+</section>
 <section><h2>Fictional knowledge base</h2><details><summary>Read corpus and document IDs</summary><ul id="corpus"></ul></details>
-<p>Token matching can miss synonyms or return irrelevant results when words overlap. These authored judgments cover a small fictional product; they are not a measure of semantic understanding or expected production performance.</p></section></main><script type="module" src="./app.mjs?v=slices-1"></script></body></html>
+<p>Token matching can miss synonyms or return irrelevant results when words overlap. These authored judgments cover a small fictional product; they are not a measure of semantic understanding or expected production performance.</p></section></main><script type="module" src="./app.mjs?v=case-inspector-1"></script></body></html>

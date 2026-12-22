@@ -1,5 +1,5 @@
 import {documents,queries} from './corpus.mjs';
-import {evaluate,modes} from './evaluate.mjs?v=slices-1';
+import {evaluate,modes,inspectQuery} from './evaluate.mjs?v=case-inspector-1';
 const results=modes.map(mode=>evaluate(documents,queries,mode));
 const get=id=>document.getElementById(id);
 const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
@@ -32,3 +32,29 @@ function render(){
 }
 get('filter').addEventListener('change',render);
 render();
+
+const caseSelect=get('case-query');
+for(const query of queries){
+  const option=node('option',query.id+' · '+query.text);
+  option.value=query.id;
+  caseSelect.append(option);
+}
+function renderCase(){
+  const query=queries.find(q=>q.id===caseSelect.value) ?? queries[0];
+  get('case-status').textContent=query.id+' · '+query.category+(query.relevant.length
+    ? ' · '+query.relevant.length+' labeled relevant documents.'
+    : ' · Unsupported control: no documents are labeled relevant.');
+  const content=[];
+  for(const [index,mode] of modes.entries()){
+    const label=index?'BM25':'Term overlap';
+    const result=inspectQuery(documents,query,mode);
+    const evidence=(doc,position,relevance)=>row([label,position,doc.id,relevance,
+      doc.shared.join(', ')||'None',doc.score===0?'0 (no match)':String(doc.score)]);
+    if(!result.returned.length) content.push(row([label,'No results','—','—','None','—']));
+    result.returned.forEach((doc,i)=>content.push(evidence(doc,'Rank '+(i+1),doc.relevant?'Relevant':'Not relevant')));
+    result.missed.forEach(doc=>content.push(evidence(doc,'Missed top five','Relevant')));
+  }
+  get('case-rows').replaceChildren(...content);
+}
+caseSelect.addEventListener('change',renderCase);
+renderCase();
