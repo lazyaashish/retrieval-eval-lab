@@ -33,3 +33,17 @@ semantic capability, or production performance. Synonym-only queries may fail.
 | BM25 | 0.767 | 0.800 | 2/4 |
 
 BM25 ranks the receipt question (Q13) first, unlike term overlap; both fail to retrieve a relevant document for four synonym queries. The four unsupported controls are reported separately and are not included in the macro averages. These values are descriptive synthetic results, not evidence of a general improvement.
+
+## Reproduce category results
+
+The AI-assisted dashboard and `node cli.mjs` use the same fixed ranker settings
+and category labels from `corpus.mjs`. CLI `results.<ranker>.slices` lists one
+entry per category in first-appearance order. Each entry records supported and
+unsupported query counts. Macro MRR@5 and Recall@5 use only the supported
+queries in that category; both are null if there are none. Unsupported controls
+report how many received any top-five result, not an accuracy score.
+
+These slices contain as few as two supported queries, so a single result can
+move the average substantially. The fixture is for illustration, not tuning
+or holdout testing. Do not select ranker parameters based on slice scores and
+then report those scores as independent evidence.

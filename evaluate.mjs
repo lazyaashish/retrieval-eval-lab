@@ -35,9 +35,18 @@ export function evaluate(documents, queries, mode, k=5) {
     return {id:q.id,top,relevant,missed,rr:relevant.length?(first===-1?0:1/(first+1)):null,
       recall:relevant.length?(relevant.length-missed.length)/relevant.length:null};
   });
+  const byCategory=new Map();
+  for (const [index,query] of queries.entries()) {
+    if (!byCategory.has(query.category)) byCategory.set(query.category,[]);
+    byCategory.get(query.category).push(rows[index]);
+  }
+  const slices=[...byCategory].map(([category,group])=>({category:category ?? 'Uncategorized',...summarize(group)}));
+  return {...summarize(rows),slices,rows};
+}
+function summarize(rows) {
   const positives=rows.filter(r=>r.relevant.length);
   const negatives=rows.filter(r=>!r.relevant.length);
   const average=key=>positives.length?positives.reduce((n,r)=>n+r[key],0)/positives.length:null;
   return {mrr:average('rr'),recall:average('recall'),positiveCount:positives.length,negativeCount:negatives.length,
-    unsupportedWithResults:negatives.filter(r=>r.top.length>0).length, rows};
+    unsupportedWithResults:negatives.filter(r=>r.top.length>0).length};
 }

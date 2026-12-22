@@ -42,9 +42,32 @@ test('HTML entry point displays both rankers, query misses and unsupported contr
   t.after(()=>delete globalThis.document);
   await import(new URL(html.match(/type="module" src="([^"]+)"/)[1],import.meta.url));
   assert.equal(ids.get('metrics').children.length,2);
+  const supported=ids.get('slice-metrics').children.map(row=>row.children.map(cell=>cell.textContent));
+  assert.equal(supported.length,6);
+  assert.ok(supported.some(([label,count])=>label==='Synonym / BM25'&&Number(count)===6));
+  assert.deepEqual(ids.get('slice-controls').children.map(row=>row.children.map(cell=>cell.textContent)),
+    [['Unsupported / Term overlap',2,4],['Unsupported / BM25',2,4]]);
   assert.equal(ids.get('results').children.length,24);
   ids.get('filter').value='misses'; ids.get('filter').handler();
   assert.match(ids.get('status').textContent,/Showing [1-9]/);
   ids.get('filter').value='unsupported'; ids.get('filter').handler();
   assert.equal(ids.get('results').children.length,4);
+});
+
+test('category slices use per-slice denominators and keep unsupported controls separate',()=>{
+  const queries=[
+    {id:'1',category:'Mixed',text:'sign',relevant:['a','b']},
+    {id:'2',category:'Sparse',text:'sign',relevant:['a']},
+    {id:'3',category:'Mixed',text:'sign',relevant:[]},
+    {id:'4',category:'Control',text:'xyz',relevant:[]},
+    {id:'5',category:'Mixed',text:'xyz',relevant:['b']},
+  ];
+  const result=evaluate(docs,queries,'overlap',1);
+  assert.deepEqual(result.slices,[
+    {category:'Mixed',positiveCount:2,mrr:.5,recall:.25,negativeCount:1,unsupportedWithResults:1},
+    {category:'Sparse',positiveCount:1,mrr:1,recall:1,negativeCount:0,unsupportedWithResults:0},
+    {category:'Control',positiveCount:0,mrr:null,recall:null,negativeCount:1,unsupportedWithResults:0},
+  ]);
+  assert.equal(result.recall,.5);
+  assert.deepEqual(evaluate(docs,[],'overlap').slices,[]);
 });

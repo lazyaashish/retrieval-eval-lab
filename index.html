@@ -4,9 +4,14 @@
 <section aria-labelledby="metrics-heading"><h2 id="metrics-heading">Top-five results</h2>
 <div class="scroll" tabindex="0" role="region" aria-label="Model comparison"><table><thead><tr><th scope="col">Ranker</th><th scope="col">MRR@5</th><th scope="col">Recall@5</th><th scope="col">Unsupported queries with results</th></tr></thead><tbody id="metrics"></tbody></table></div>
 <p><strong>MRR@5</strong> averages 1 ÷ rank of the first relevant result, or zero when none is retrieved. <strong>Recall@5</strong> averages the fraction of each query’s relevant documents retrieved. Both averages exclude unsupported queries, which have no relevant documents. The last column tracks how often those queries still returned results.</p></section>
+<section aria-labelledby="slice-heading"><h2 id="slice-heading">Results by query category</h2>
+<p>These are tiny, hand-authored slices, not reliable estimates of real search performance. No tuning or holdout evaluation was performed on this fixture. Unsupported controls are excluded from MRR and recall.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Supported category metrics"><table><thead><tr><th scope="col">Category / ranker</th><th scope="col">Supported queries</th><th scope="col">MRR@5</th><th scope="col">Recall@5</th></tr></thead><tbody id="slice-metrics"></tbody></table></div>
+<h3>Unsupported controls by category</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="Unsupported category results"><table><thead><tr><th scope="col">Category / ranker</th><th scope="col">Queries with any result</th><th scope="col">Unsupported queries</th></tr></thead><tbody id="slice-controls"></tbody></table></div></section>
 <section aria-labelledby="query-heading"><h2 id="query-heading">Inspect queries</h2>
 <label for="filter">Show</label> <select id="filter"><option value="all">All queries</option><option value="misses">Misses in either ranker</option><option value="unsupported">Unsupported queries</option></select>
 <p id="status" role="status"></p>
 <div class="scroll" tabindex="0" role="region" aria-label="Per-query results"><table><thead><tr><th scope="col">Synthetic query</th><th scope="col">Relevant documents</th><th scope="col">Term overlap: results / misses</th><th scope="col">BM25: results / misses</th></tr></thead><tbody id="results"></tbody></table></div></section>
 <section><h2>Fictional knowledge base</h2><details><summary>Read corpus and document IDs</summary><ul id="corpus"></ul></details>
-<p>Token matching can miss synonyms or return irrelevant results when words overlap. These authored judgments cover a small fictional product; they are not a measure of semantic understanding or expected production performance.</p></section></main><script type="module" src="./app.mjs"></script></body></html>
+<p>Token matching can miss synonyms or return irrelevant results when words overlap. These authored judgments cover a small fictional product; they are not a measure of semantic understanding or expected production performance.</p></section></main><script type="module" src="./app.mjs?v=slices-1"></script></body></html>
