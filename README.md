@@ -57,3 +57,21 @@ a positive score means a document fell below the cutoff; a zero means no
 shared token. No-result queries and unsupported controls are shown explicitly.
 Overlap and BM25 scores are on different scales, not probabilities. This view
 does not change ranking, metrics, or ranker settings.
+
+## Held-out rejection check
+
+The separate `holdout-v1` fixture contains ten new synthetic queries, six
+supported and four unsupported, against the same fictional corpus. The
+pre-defined `two-shared-terms-v1` policy only accepts the top BM25 result
+when it has a positive score and at least two distinct shared tokens. This
+fixed rule was chosen as a simple lexical guard before authoring the held-out
+cases, not tuned against their outcomes. Do not revise it based on this
+fixture and reuse the same outcomes as independent evidence.
+
+The browser and the CLI's top-level `holdout` object report unsupported
+acceptances (false positives), supported rejections (false negatives), and
+supported queries accepted with an incorrect top result separately. Case IDs,
+qrels and matched tokens are inspectable; the held-out cases do not enter the
+original fixture's MRR@5 or Recall@5. This small, assistant-authored synthetic
+exercise shares the original corpus and is neither a production benchmark nor
+proof of individual implementation skill.

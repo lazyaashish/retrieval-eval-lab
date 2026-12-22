@@ -19,5 +19,10 @@
 <p>Scores are specific to each ranker, not probabilities and not directly comparable across rankers. Shared tokens match exactly after lowercasing and tokenization.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="Query scoring evidence"><table><thead><tr><th scope="col">Ranker</th><th scope="col">Result</th><th scope="col">Document ID</th><th scope="col">Fixture judgment</th><th scope="col">Shared tokens</th><th scope="col">Score</th></tr></thead><tbody id="case-rows"></tbody></table></div>
 </section>
+<section aria-labelledby="holdout-heading"><h2 id="holdout-heading">Held-out rejection check</h2>
+<p>Separate frozen synthetic cases on the same fictional corpus. A fixed rule accepts the first BM25 result only if it shares at least two distinct query tokens. No settings were chosen from the holdout outcomes.</p>
+<p id="holdout-status" role="status"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Policy outcomes by holdout case"><table><thead><tr><th scope="col">Synthetic case</th><th scope="col">Relevant IDs</th><th scope="col">First BM25 result</th><th scope="col">Shared tokens</th><th scope="col">Outcome</th></tr></thead><tbody id="holdout-rows"></tbody></table></div>
+<p>A false positive accepts an unsupported case. A false negative rejects a supported case. An accepted but wrong result is counted separately. This tiny same-corpus fixture does not measure real support accuracy or calibrate a production rejection threshold.</p></section>
 <section><h2>Fictional knowledge base</h2><details><summary>Read corpus and document IDs</summary><ul id="corpus"></ul></details>
-<p>Token matching can miss synonyms or return irrelevant results when words overlap. These authored judgments cover a small fictional product; they are not a measure of semantic understanding or expected production performance.</p></section></main><script type="module" src="./app.mjs?v=case-inspector-1"></script></body></html>
+<p>Token matching can miss synonyms or return irrelevant results when words overlap. These authored judgments cover a small fictional product; they are not a measure of semantic understanding or expected production performance.</p></section></main><script type="module" src="./app.mjs?v=rejection-1"></script></body></html>

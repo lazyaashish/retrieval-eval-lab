@@ -1,3 +1,5 @@
+import {holdout,holdoutVersion} from './holdout.mjs';
+import {evaluateRejection} from './rejection.mjs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {spawnSync} from 'node:child_process';
@@ -32,6 +34,12 @@ test('offline CLI matches shared evaluator and labels fixture source',()=>{
   const output=JSON.parse(cli.stdout);
   assert.equal(output.source,'fictional synthetic fixtures');
   assert.ok(queries.length >=20);
+  assert.deepEqual(output.holdout,{version:holdoutVersion,...evaluateRejection(documents,holdout)});
+  assert.equal(output.holdout.supportedCount,6);
+  assert.equal(output.holdout.unsupportedCount,4);
+  assert.equal(output.results.bm25.rows.length,queries.length);
+  const originalTexts=new Set(queries.map(q=>q.text.toLowerCase()));
+  assert.ok(holdout.every(q=>!originalTexts.has(q.text.toLowerCase())));
   for(const mode of modes) assert.deepEqual(output.results[mode],evaluate(documents,queries,mode));
 });
 test('HTML entry point displays both rankers, query misses and unsupported controls',async t=>{
@@ -42,6 +50,8 @@ test('HTML entry point displays both rankers, query misses and unsupported contr
   t.after(()=>delete globalThis.document);
   await import(new URL(html.match(/type="module" src="([^"]+)"/)[1],import.meta.url));
   assert.equal(ids.get('metrics').children.length,2);
+  assert.equal(ids.get('holdout-rows').children.length,10);
+  assert.match(ids.get('holdout-status').textContent,/unsupported cases accepted;.*supported cases rejected/);
   const supported=ids.get('slice-metrics').children.map(row=>row.children.map(cell=>cell.textContent));
   assert.equal(supported.length,6);
   assert.ok(supported.some(([label,count])=>label==='Synonym / BM25'&&Number(count)===6));
@@ -100,4 +110,21 @@ test('evidence is the same as ranking and makes zero matches and missed qrels ex
     {returned:[],missed:[{id:'a',score:0,shared:[]}]});
   assert.equal(inspectQuery(docs,{text:'sign',relevant:['b']},'bm25',1).missed[0].score,
     scoreDocuments(docs,'sign','bm25')[1].score);
+});
+
+test('held-out policy distinguishes false positives, false negatives and wrong accepted results',async()=>{
+  const {evaluateRejection,policy}=await import('./rejection.mjs');
+  const queries=[
+    {id:'1',text:'sign back',relevant:[]},
+    {id:'2',text:'sign',relevant:['a']},
+    {id:'3',text:'sign back',relevant:['b']},
+    {id:'4',text:'sign back',relevant:['a']},
+    {id:'5',text:'mismatch',relevant:[]}
+  ];
+  const result=evaluateRejection(docs,queries);
+  assert.ok(Object.isFrozen(policy));
+  assert.equal(result.policy.minSharedTerms,2);
+  assert.deepEqual([result.unsupportedFalsePositives,result.supportedFalseNegatives,result.supportedWrongAccepted],[1,1,1]);
+  assert.deepEqual(result.rows.map(r=>r.accepted),[true,false,true,true,false]);
+  assert.equal(result.rows[4].topId,null);
 });

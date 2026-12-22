@@ -1,5 +1,7 @@
+import {holdout,holdoutVersion} from './holdout.mjs?v=rejection-1';
+import {evaluateRejection} from './rejection.mjs?v=rejection-1';
 import {documents,queries} from './corpus.mjs';
-import {evaluate,modes,inspectQuery} from './evaluate.mjs?v=case-inspector-1';
+import {evaluate,modes,inspectQuery} from './evaluate.mjs?v=rejection-1';
 const results=modes.map(mode=>evaluate(documents,queries,mode));
 const get=id=>document.getElementById(id);
 const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
@@ -58,3 +60,13 @@ function renderCase(){
 }
 caseSelect.addEventListener('change',renderCase);
 renderCase();
+
+const heldOut=evaluateRejection(documents,holdout);
+get('holdout-status').textContent=holdoutVersion+': '+heldOut.unsupportedFalsePositives+' of '+
+  heldOut.unsupportedCount+' unsupported cases accepted; '+heldOut.supportedFalseNegatives+' of '+
+  heldOut.supportedCount+' supported cases rejected; '+heldOut.supportedWrongAccepted+' of '+
+  heldOut.supportedCount+' supported cases accepted with the wrong result.';
+get('holdout-rows').append(...heldOut.rows.map((result,index)=>row([
+  result.id+' · '+holdout[index].text,holdout[index].relevant.join(', ')||'None',
+  result.topId??'No results',result.shared.join(', ')||'None',result.outcome
+])));
