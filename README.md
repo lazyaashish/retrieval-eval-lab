@@ -75,3 +75,25 @@ qrels and matched tokens are inspectable; the held-out cases do not enter the
 original fixture's MRR@5 or Recall@5. This small, assistant-authored synthetic
 exercise shares the original corpus and is neither a production benchmark nor
 proof of individual implementation skill.
+
+## Corpus expansion stress check (CLI)
+
+Run `node cli.mjs --stress` to compare the two lexical rankers on eight
+separate synthetic queries (six supported, two unsupported). The baseline is
+the original 12 documents; the candidate adds eight deliberately
+non-answering, lexically similar documents. Labels are fixed against the
+fictional product facts and not changed when documents are added. This
+exercises the effect of content growth on retrieval without retraining,
+changing the rankers, or changing the original benchmark or held-out check.
+
+Each paired row exposes both top-five ID lists, reciprocal rank and recall
+(null for unsupported queries). A supported query is flagged as regressed
+if either metric drops, and an unsupported control is flagged for a new
+result if it previously returned nothing. These are distinct outcomes.
+
+On this version, both modes move from 1.00 to 0.75 MRR@5, while recall stays
+1.00. Each has three supported regressions and gains one unsupported result;
+the affected supported IDs differ (overlap S04/S05/S06, BM25 S02/S04/S06).
+This is a tiny, designed stress fixture, not representative data or a
+statistical result: the distractors were deliberately built to overlap query
+words. No production claim or individual authorship is implied.

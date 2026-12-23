@@ -128,3 +128,36 @@ test('held-out policy distinguishes false positives, false negatives and wrong a
   assert.deepEqual(result.rows.map(r=>r.accepted),[true,false,true,true,false]);
   assert.equal(result.rows[4].topId,null);
 });
+
+test('paired corpus expansion stress fixture remains separate from the baseline',async()=>{
+  const {compareStress,stressQueries,distractors}=await import('./stress.mjs');
+  assert.equal(new Set([...documents,...distractors].map(d=>d.id)).size,20);
+  assert.equal(stressQueries.length,8);
+  assert.ok(stressQueries.every(q=>q.relevant.every(id=>documents.some(d=>d.id===id))));
+  const output=compareStress();
+  assert.deepEqual(output,compareStress());
+  const expected={
+    overlap:['S04','S05','S06'],
+    bm25:['S02','S04','S06'],
+  };
+  for(const mode of modes){
+    const r=output.results[mode];
+    assert.deepEqual(r.baseline,{mrr:1,recall:1,unsupportedWithResults:1});
+    assert.deepEqual(r.candidate,{mrr:.75,recall:1,unsupportedWithResults:2});
+    assert.equal(r.supportedRegressions,3);
+    assert.equal(r.newUnsupportedResults,1);
+    assert.deepEqual(r.pairs.filter(p=>p.status==='regressed').map(p=>p.id),expected[mode]);
+    assert.deepEqual(r.pairs.find(p=>p.id==='S07'),{
+      id:'S07',status:'new unsupported result',baselineTop:[],candidateTop:['noise-shipping'],
+      baselineRR:null,candidateRR:null,baselineRecall:null,candidateRecall:null
+    });
+    assert.ok(r.pairs.filter(p=>expected[mode].includes(p.id)).every(p=>p.baselineRR===1&&p.candidateRR===.5));
+  }
+  const cli=spawnSync(process.execPath,[fileURLToPath(new URL('./cli.mjs',import.meta.url)),'--stress'],{encoding:'utf8'});
+  assert.equal(cli.status,0);
+  assert.deepEqual(JSON.parse(cli.stdout),output);
+  const standard=JSON.parse(spawnSync(process.execPath,[fileURLToPath(new URL('./cli.mjs',import.meta.url))],{encoding:'utf8'}).stdout);
+  assert.equal(standard.cutoff,5);
+  assert.deepEqual(standard.results.bm25,evaluate(documents,queries,'bm25'));
+  assert.equal(standard.holdout.version,holdoutVersion);
+});
