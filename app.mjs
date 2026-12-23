@@ -1,3 +1,4 @@
+import {compareStress,stressQueries,distractors} from './stress.mjs?v=stress-1';
 import {holdout,holdoutVersion} from './holdout.mjs?v=rejection-1';
 import {evaluateRejection} from './rejection.mjs?v=rejection-1';
 import {documents,queries} from './corpus.mjs';
@@ -70,3 +71,33 @@ get('holdout-rows').append(...heldOut.rows.map((result,index)=>row([
   result.id+' · '+holdout[index].text,holdout[index].relevant.join(', ')||'None',
   result.topId??'No results',result.shared.join(', ')||'None',result.outcome
 ])));
+
+const stress=compareStress();
+const metricPair=(a,b)=>fixed(a)+' → '+fixed(b);
+const label=mode=>mode==='bm25'?'BM25':'Term overlap';
+get('stress-metrics').append(...modes.map(mode=>{
+  const r=stress.results[mode];
+  return row([label(mode),metricPair(r.baseline.mrr,r.candidate.mrr),
+    metricPair(r.baseline.recall,r.candidate.recall),r.supportedRegressions,r.newUnsupportedResults]);
+}));
+get('stress-distractors').append(...distractors.map(d=>node('li',d.id+' · '+d.title+': '+d.body)));
+const stressFilter=get('stress-filter');
+function renderStress(){
+  const filter=stressFilter.value||'all';
+  const rows=[];
+  for(const mode of modes){
+    for(const result of stress.results[mode].pairs){
+      if(filter==='regressed'&&result.status!=='regressed')continue;
+      if(filter==='new-unsupported'&&result.status!=='new unsupported result')continue;
+      const query=stressQueries.find(q=>q.id===result.id);
+      rows.push(row([label(mode)+' / '+query.id+': '+query.text,query.relevant.join(', ')||'None',
+        result.baselineTop.join(', ')||'No results',result.candidateTop.join(', ')||'No results',
+        metricPair(result.baselineRR,result.candidateRR),metricPair(result.baselineRecall,result.candidateRecall),result.status]));
+    }
+  }
+  get('stress-rows').replaceChildren(...rows);
+  get('stress-status').textContent=stress.version+': '+stress.baselineDocuments+' → '+stress.candidateDocuments+
+    ' fictional documents. Showing '+rows.length+' of '+(stressQueries.length*modes.length)+' paired outcomes.';
+}
+stressFilter.addEventListener('change',renderStress);
+renderStress();

@@ -71,6 +71,22 @@ test('HTML entry point displays both rankers, query misses and unsupported contr
   select.value='Q22'; select.handler();
   assert.match(ids.get('case-status').textContent,/Unsupported control/);
   assert.ok(report().some(cells=>cells.includes('Rank 1')&&cells.includes('Not relevant')));
+  assert.deepEqual(ids.get('stress-metrics').children.map(r=>r.children.map(c=>c.textContent)),[
+    ['Term overlap','1.000 → 0.750','1.000 → 1.000',3,1],
+    ['BM25','1.000 → 0.750','1.000 → 1.000',3,1]]);
+  assert.equal(ids.get('stress-distractors').children.length,8);
+  assert.equal(ids.get('stress-rows').children.length,16);
+  const stressFilter=ids.get('stress-filter');
+  stressFilter.value='regressed'; stressFilter.handler();
+  assert.equal(ids.get('stress-rows').children.length,6);
+  assert.ok(ids.get('stress-rows').children.every(r=>r.children[6].textContent==='regressed'));
+  stressFilter.value='new-unsupported'; stressFilter.handler();
+  assert.equal(ids.get('stress-rows').children.length,2);
+  assert.ok(ids.get('stress-rows').children.every(r=>r.children[0].textContent.includes('S07')&&
+    r.children[2].textContent==='No results'&&r.children[3].textContent==='noise-shipping'&&r.children[4].textContent==='— → —'));
+  stressFilter.value='all'; stressFilter.handler();
+  assert.equal(ids.get('stress-rows').children.length,16);
+  assert.match(ids.get('stress-status').textContent,/Showing 16 of 16 paired outcomes/);
 });
 
 test('category slices use per-slice denominators and keep unsupported controls separate',()=>{

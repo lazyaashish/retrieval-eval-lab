@@ -78,7 +78,8 @@ proof of individual implementation skill.
 
 ## Corpus expansion stress check (CLI)
 
-Run `node cli.mjs --stress` to compare the two lexical rankers on eight
+Open **Corpus expansion stress check** in the browser or run
+`node cli.mjs --stress` to compare the two lexical rankers on eight
 separate synthetic queries (six supported, two unsupported). The baseline is
 the original 12 documents; the candidate adds eight deliberately
 non-answering, lexically similar documents. Labels are fixed against the
@@ -86,7 +87,8 @@ fictional product facts and not changed when documents are added. This
 exercises the effect of content growth on retrieval without retraining,
 changing the rankers, or changing the original benchmark or held-out check.
 
-Each paired row exposes both top-five ID lists, reciprocal rank and recall
+The browser can filter supported regressions and newly unsupported results
+separately, and the eight distractor texts are inspectable. Each paired row exposes both top-five ID lists, reciprocal rank and recall
 (null for unsupported queries). A supported query is flagged as regressed
 if either metric drops, and an unsupported control is flagged for a new
 result if it previously returned nothing. These are distinct outcomes.
